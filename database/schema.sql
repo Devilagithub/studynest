@@ -42,6 +42,17 @@ CREATE TABLE IF NOT EXISTS enrollments (
     UNIQUE (student_id, course_id)
 );
 
+-- Brute-force protection: failed logins per email + IP address.
+-- 5 failures lock that pair for 15 minutes (see docs/AUTH.md).
+CREATE TABLE IF NOT EXISTS login_attempts (
+    email          TEXT NOT NULL,
+    ip_address     TEXT NOT NULL,
+    failed_count   INTEGER NOT NULL DEFAULT 0,
+    locked_until   TEXT,
+    last_failed_at TEXT,
+    PRIMARY KEY (email, ip_address)
+);
+
 -- Indexes (unique constraints above already create their own indexes).
 CREATE INDEX IF NOT EXISTS idx_courses_category      ON courses(category);
 CREATE INDEX IF NOT EXISTS idx_courses_instructor_id ON courses(instructor_id);

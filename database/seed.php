@@ -9,7 +9,7 @@ declare(strict_types=1);
 function seed(PDO $pdo): void
 {
     $pdo->beginTransaction();
-    foreach (['enrollments', 'lessons', 'courses', 'users'] as $table) {
+    foreach (['login_attempts', 'enrollments', 'lessons', 'courses', 'users'] as $table) {
         $pdo->exec("DELETE FROM {$table}");
     }
 
@@ -27,6 +27,9 @@ function seed(PDO $pdo): void
         $insertUser->execute([$name, $email, $hash, 'instructor']);
         $instructors[] = (int) $pdo->lastInsertId();
     }
+
+    // One fictional admin account for testing role-based access (docs/AUTH.md).
+    $insertUser->execute(['Site Admin', 'admin@studynest.test', $hash, 'admin']);
 
     $students = [];
     foreach ([
@@ -107,7 +110,7 @@ function seed(PDO $pdo): void
     }
 
     $pdo->commit();
-    echo "Seeded 2 instructors, 6 students, 6 courses, "
+    echo "Seeded 1 admin, 2 instructors, 6 students, 6 courses, "
         . array_sum(array_map(fn ($c) => count($c[7]), $courses))
         . " lessons, " . count($enrollments) . " enrollments.\n";
 }

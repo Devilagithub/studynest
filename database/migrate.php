@@ -19,7 +19,7 @@ if (in_array('--fresh', $args, true) && file_exists(Database::path())) {
 
 $pdo = Database::connection();
 $pdo->exec(file_get_contents(__DIR__ . '/schema.sql'));
-echo "Migrations applied (users, courses, lessons, enrollments).\n";
+echo "Migrations applied (users, courses, lessons, enrollments, login_attempts).\n";
 
 if (in_array('--seed', $args, true)) {
     require __DIR__ . '/seed.php';
