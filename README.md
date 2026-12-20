@@ -1,9 +1,10 @@
 # StudyNest
 
 A small online learning platform: instructors publish courses made of ordered
-lessons, students enrol and track their progress. Day 1 of the LogicFast Full
-Stack Development Internship: project setup, architecture, database schema,
-seed data, and a home page reading live course data from the database.
+lessons, students enrol and track their progress. LogicFast Full Stack Development Internship project. Day 1: setup,
+architecture, database schema, seed data, and a home page reading live course
+data. Day 2: registration, login/logout, protected dashboard, and
+role-based pages (student / instructor / admin).
 
 ![StudyNest home page](docs/homepage.png)
 
@@ -14,8 +15,9 @@ seed data, and a home page reading live course data from the database.
 - SQLite database (zero setup, one file)
 - HTML, CSS, vanilla JavaScript (no build step)
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full architecture,
-schema design, relationships, constraints, and index reasoning.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the architecture and
+schema design, and [docs/AUTH.md](docs/AUTH.md) for authentication,
+sessions, role checks, and brute-force lockout.
 
 ## Setup (2 commands)
 
@@ -32,6 +34,21 @@ php -S localhost:8000 -t public
 Then open http://localhost:8000 - the home page loads courses from
 `GET /api/courses.php`, which reads them from the database. There are no
 hard-coded course arrays in the frontend.
+
+## Authentication (Day 2)
+
+Register at `/register/` (new accounts are students), log in at `/login/`,
+and land on the protected `/dashboard/`. Instructors get **My Courses**,
+students get **My Learning**, admins get **Admin**; role pages are checked
+on the server, so direct URLs do not bypass them. Five failed logins lock
+that email + IP address for 15 minutes.
+
+Seeded test accounts (fictional, demo password `password123` for all):
+`ali.hassan@studynest.test` (student), `ayesha.rahman@studynest.test`
+(instructor), `admin@studynest.test` (admin). Full details and limits in
+[docs/AUTH.md](docs/AUTH.md).
+
+![StudyNest login page](docs/login.png)
 
 Useful variations:
 
@@ -51,7 +68,7 @@ so it is not included in the submission ZIP.
 
 All names and content are fictional:
 
-- 2 instructors, 6 students
+- 1 admin, 2 instructors, 6 students
 - 6 courses across 4 categories (Web Development, Data Science, Design, Marketing)
 - 25 lessons (3-5 per course, ordered)
 - 12 enrolments with varied progress percentages
@@ -78,10 +95,10 @@ instructor/course joins, and ordered lesson fetching - details in
 ## Project structure
 
 ```
-public/     Web root: index.php home page, api/ JSON endpoints, assets/
-src/        Database connection and repositories (all SQL lives here)
+public/     Web root: home, login/, register/, dashboard/, role pages, api/
+src/        Database, repositories, Auth and View (all SQL lives here)
 database/   schema.sql migrations, seed.php, migrate.php runner
-docs/       ARCHITECTURE.md and homepage.png screenshot
+docs/       ARCHITECTURE.md, AUTH.md and homepage.png screenshot
 tools/      lint.php quality check (PHP equivalent of a linter run)
 storage/    Generated SQLite database (git-ignored)
 ```
