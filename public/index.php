@@ -12,7 +12,6 @@
       <a class="logo" href="#">Study<span>Nest</span></a>
       <nav>
         <a href="#courses">Courses</a>
-        <a href="#about">About</a>
       </nav>
     </div>
   </header>
@@ -33,15 +32,6 @@
     </div>
     <div class="grid" id="course-grid"></div>
   </main>
-
-  <section class="container about" id="about">
-    <h2>How StudyNest works</h2>
-    <div class="steps">
-      <div class="step"><strong>1. Pick a course</strong><p>Choose a category and level that fits your goal.</p></div>
-      <div class="step"><strong>2. Follow the lessons</strong><p>Lessons are ordered, so you always know what comes next.</p></div>
-      <div class="step"><strong>3. Track your progress</strong><p>Your enrolment stores your progress percentage as you learn.</p></div>
-    </div>
-  </section>
 
   <footer class="site-footer">
     <div class="container">StudyNest - built with PHP, PDO, and SQLite.</div>
