@@ -22,18 +22,43 @@ nav a:hover { color: var(--brand); }
 .hero p { margin: 16px 0 28px; color: #cbd8f5; max-width: 560px; font-size: 18px; }
 .btn { display: inline-block; background: var(--accent); color: #17233b; font-weight: 700; padding: 13px 28px; border-radius: 10px; text-decoration: none; }
 .btn:hover { background: #fbbf24; }
-main { padding: 52px 20px 8px; }
+main { padding: 52px 20px 64px; }
 .section-head h2 { font-size: 30px; }
 .section-head p { color: var(--muted); margin: 6px 0 28px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 22px; }
-.card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; box-shadow: 0 2px 10px rgba(23, 35, 59, .05); }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; box-shadow: 0 2px 10px rgba(23,35,59,.05); }
 .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
 .badge { font-size: 12px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; padding: 4px 11px; border-radius: 999px; background: #e8effe; color: var(--brand-dark); }
 .badge.level { background: #fef3c7; color: #92400e; text-transform: none; letter-spacing: 0; }
 .card h3 { font-size: 20px; margin-bottom: 8px; }
 .card .desc { color: var(--muted); font-size: 15px; flex: 1; }
-.card-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); }
+.card-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); font-size: 14px; color: var(--muted); }
 .price { font-size: 20px; font-weight: 800; color: var(--ink); }
-.rating { color: #d97706; font-weight: 700; font-size: 14px; }
 .site-footer { background: #17233b; color: #aebbd6; padding: 26px 0; font-size: 14px; }
 .error { color: #b91c1c; font-weight: 600; }
+.nav-user { color: var(--ink); font-weight: 700; margin-left: 26px; }
+.logout-form { display: inline; margin-left: 18px; }
+.logout-btn { background: none; border: 1px solid var(--border); border-radius: 8px; color: var(--muted); font: inherit; font-weight: 600; padding: 6px 14px; cursor: pointer; }
+.logout-btn:hover { color: var(--brand); border-color: var(--brand); }
+.auth-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 2px 10px rgba(23,35,59,.05); margin: 48px auto; max-width: 440px; padding: 32px; }
+.auth-card h2 { font-size: 26px; }
+.auth-sub { color: var(--muted); margin: 6px 0 22px; }
+.field { margin-bottom: 18px; }
+.field label { display: block; font-weight: 600; margin-bottom: 6px; }
+.field input { border: 1px solid var(--border); border-radius: 10px; font: inherit; padding: 11px 14px; width: 100%; }
+.field input:focus { border-color: var(--brand); outline: 2px solid #dbeafe; }
+.password-row { display: flex; gap: 8px; }
+.password-row input { flex: 1; }
+.toggle-password { background: #fff; border: 1px solid var(--border); border-radius: 10px; color: var(--muted); cursor: pointer; font: inherit; font-weight: 600; padding: 0 16px; }
+.toggle-password:hover { color: var(--brand); border-color: var(--brand); }
+.field-error { color: #b91c1c; font-size: 14px; font-weight: 600; margin-top: 6px; }
+.field-hint { color: var(--muted); font-size: 14px; margin-top: 6px; }
+.form-error { background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; color: #b91c1c; font-weight: 600; margin-bottom: 18px; padding: 12px 16px; }
+.auth-btn { border: 0; cursor: pointer; font: inherit; text-align: center; width: 100%; }
+.auth-alt { color: var(--muted); margin-top: 18px; text-align: center; }
+.auth-alt a, .card-meta a { color: var(--brand); font-weight: 600; }
+.progress { background: #e8effe; border-radius: 999px; height: 10px; margin-top: 14px; overflow: hidden; }
+.progress span { background: var(--brand); display: block; height: 100%; }
+.users-table { background: var(--card); border: 1px solid var(--border); border-radius: 12px; border-collapse: collapse; width: 100%; }
+.users-table th, .users-table td { border-bottom: 1px solid var(--border); padding: 12px 16px; text-align: left; }
+.users-table th { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .4px; }
