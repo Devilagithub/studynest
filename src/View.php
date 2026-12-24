@@ -23,7 +23,7 @@ final class View
             } elseif ($user['role'] === 'student') {
                 $nav .= '<a href="/my-learning/">My Learning</a>';
             } elseif ($user['role'] === 'admin') {
-                $nav .= '<a href="/admin/">Admin</a>';
+                $nav .= '<a href="/my-courses/">My Courses</a><a href="/admin/">Admin</a>';
             }
             $nav .= '<span class="nav-user">' . self::e($user['name'])
                 . ' (' . self::e(ucfirst($user['role'])) . ')</span>'
@@ -35,7 +35,7 @@ final class View
             . '<html lang="en"><head><meta charset="UTF-8">'
             . '<meta name="viewport" content="width=device-width, initial-scale=1.0">'
             . '<title>' . self::e($title) . ' - StudyNest</title>'
-            . '<link rel="stylesheet" href="/assets/css/style.css"></head><body>'
+            . '<link rel="stylesheet" href="/assets/css/style.css?v=2"></head><body>'
             . '<header class="site-header"><div class="container header-inner">'
             . '<a class="logo" href="/">Study<span>Nest</span></a>'
             . '<nav>' . $nav . '</nav>'
