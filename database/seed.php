@@ -9,7 +9,7 @@ declare(strict_types=1);
 function seed(PDO $pdo): void
 {
     $pdo->beginTransaction();
-    foreach (['login_attempts', 'enrollments', 'lessons', 'courses', 'users'] as $table) {
+    foreach (['login_attempts', 'lesson_completions', 'enrollments', 'lessons', 'courses', 'users'] as $table) {
         $pdo->exec("DELETE FROM {$table}");
     }
 
@@ -73,18 +73,20 @@ function seed(PDO $pdo): void
     ];
 
     $insertCourse = $pdo->prepare(
-        'INSERT INTO courses (title, slug, description, category, level, price, instructor_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?)'
+        'INSERT INTO courses (title, slug, description, category, level, price, instructor_id, status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, \'published\')'
     );
     $insertLesson = $pdo->prepare(
         'INSERT INTO lessons (course_id, title, content, video_url, sort_order)
          VALUES (?, ?, ?, ?, ?)'
     );
     $courseIds = [];
+    $lessonIds = [];
     foreach ($courses as [$title, $slug, $desc, $cat, $level, $price, $inst, $lessons]) {
         $insertCourse->execute([$title, $slug, $desc, $cat, $level, $price, $instructors[$inst]]);
         $courseId = (int) $pdo->lastInsertId();
         $courseIds[] = $courseId;
+        $lessonIds[$courseId] = [];
         foreach ($lessons as $i => $lessonTitle) {
             $insertLesson->execute([
                 $courseId,
@@ -93,6 +95,7 @@ function seed(PDO $pdo): void
                 'https://example.com/videos/' . $slug . '/' . ($i + 1),
                 $i + 1,
             ]);
+            $lessonIds[$courseId][] = (int) $pdo->lastInsertId();
         }
     }
 
@@ -105,12 +108,24 @@ function seed(PDO $pdo): void
     $insertEnrollment = $pdo->prepare(
         'INSERT INTO enrollments (student_id, course_id, progress_percentage) VALUES (?, ?, ?)'
     );
+    $insertCompletion = $pdo->prepare(
+        'INSERT INTO lesson_completions (student_id, lesson_id) VALUES (?, ?)'
+    );
+    $completionCount = 0;
     foreach ($enrollments as [$s, $c, $progress]) {
-        $insertEnrollment->execute([$students[$s], $courseIds[$c], $progress]);
+        $lessons = $lessonIds[$courseIds[$c]];
+        $done = (int) round($progress / 100 * count($lessons));
+        // Stored percentage is the real completed/total value, not the target.
+        $exact = count($lessons) === 0 ? 0 : (int) round($done / count($lessons) * 100);
+        $insertEnrollment->execute([$students[$s], $courseIds[$c], $exact]);
+        for ($i = 0; $i < $done; $i++) {
+            $insertCompletion->execute([$students[$s], $lessons[$i]]);
+            $completionCount++;
+        }
     }
 
     $pdo->commit();
     echo "Seeded 1 admin, 2 instructors, 6 students, 6 courses, "
         . array_sum(array_map(fn ($c) => count($c[7]), $courses))
-        . " lessons, " . count($enrollments) . " enrollments.\n";
+        . " lessons, " . count($enrollments) . " enrollments, {$completionCount} lesson completions.\n";
 }

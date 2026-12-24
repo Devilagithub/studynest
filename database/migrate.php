@@ -19,7 +19,17 @@ if (in_array('--fresh', $args, true) && file_exists(Database::path())) {
 
 $pdo = Database::connection();
 $pdo->exec(file_get_contents(__DIR__ . '/schema.sql'));
-echo "Migrations applied (users, courses, lessons, enrollments, login_attempts).\n";
+
+// Day 3 migration for databases created before courses had a status:
+// existing courses were visible on the home page, so mark them published.
+$columns = $pdo->query('PRAGMA table_info(courses)')->fetchAll(PDO::FETCH_COLUMN, 1);
+if (!in_array('status', $columns, true)) {
+    $pdo->exec("ALTER TABLE courses ADD COLUMN status TEXT NOT NULL DEFAULT 'draft'
+                CHECK (status IN ('draft', 'published'))");
+    $pdo->exec("UPDATE courses SET status = 'published'");
+    $pdo->exec('CREATE INDEX IF NOT EXISTS idx_courses_status ON courses(status)');
+}
+echo "Migrations applied (users, courses, lessons, enrollments, lesson_completions, login_attempts).\n";
 
 if (in_array('--seed', $args, true)) {
     require __DIR__ . '/seed.php';

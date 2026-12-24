@@ -19,6 +19,8 @@ CREATE TABLE IF NOT EXISTS courses (
     level         TEXT NOT NULL CHECK (level IN ('Beginner', 'Intermediate', 'Advanced')),
     price         REAL NOT NULL DEFAULT 0 CHECK (price >= 0),
     instructor_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+    status        TEXT NOT NULL DEFAULT 'draft'
+                  CHECK (status IN ('draft', 'published')),
     created_at    TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -42,6 +44,14 @@ CREATE TABLE IF NOT EXISTS enrollments (
     UNIQUE (student_id, course_id)
 );
 
+CREATE TABLE IF NOT EXISTS lesson_completions (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    student_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    lesson_id    INTEGER NOT NULL REFERENCES lessons(id) ON DELETE CASCADE,
+    completed_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (student_id, lesson_id)
+);
+
 -- Brute-force protection: failed logins per email + IP address.
 -- 5 failures lock that pair for 15 minutes (see docs/AUTH.md).
 CREATE TABLE IF NOT EXISTS login_attempts (
@@ -56,4 +66,7 @@ CREATE TABLE IF NOT EXISTS login_attempts (
 -- Indexes (unique constraints above already create their own indexes).
 CREATE INDEX IF NOT EXISTS idx_courses_category      ON courses(category);
 CREATE INDEX IF NOT EXISTS idx_courses_instructor_id ON courses(instructor_id);
+CREATE INDEX IF NOT EXISTS idx_courses_status        ON courses(status);
 CREATE INDEX IF NOT EXISTS idx_enrollments_course_id ON enrollments(course_id);
+CREATE INDEX IF NOT EXISTS idx_completions_student ON lesson_completions(student_id);
+CREATE INDEX IF NOT EXISTS idx_completions_lesson ON lesson_completions(lesson_id);
