@@ -1,19 +1,43 @@
 <?php
 declare(strict_types=1);
 
-/** GET /api/courses.php - JSON list of courses read live from the database. */
-require dirname(__DIR__, 2) . '/src/Database.php';
-require dirname(__DIR__, 2) . '/src/CourseRepository.php';
+/**
+ * Course collection endpoint (see docs/API.md).
+ *   GET  /api/courses.php            published courses (guests + students)
+ *   GET  /api/courses.php?scope=mine own courses, drafts included
+ *                                    (instructor; admin sees all)
+ *   POST /api/courses.php            create a course (instructor/admin)
+ */
+require dirname(__DIR__, 2) . '/src/bootstrap.php';
 
-use StudyNest\CourseRepository;
-use StudyNest\Database;
+use StudyNest\Api;
+use StudyNest\ApiException;
+use StudyNest\CourseValidator;
 
-header('Content-Type: application/json');
+Api::handle(function () use ($auth, $courses) {
+    $method = $_SERVER['REQUEST_METHOD'];
 
-try {
-    $repo = new CourseRepository(Database::connection());
-    echo json_encode(['courses' => $repo->allWithInstructor()], JSON_PRETTY_PRINT);
-} catch (Throwable $e) {
-    http_response_code(500);
-    echo json_encode(['error' => 'Could not load courses. Run: php database/migrate.php --seed']);
-}
+    if ($method === 'GET') {
+        if (($_GET['scope'] ?? '') === 'mine') {
+            $user = Api::requireWriter($auth);
+            $list = $user['role'] === 'admin'
+                ? $courses->allForAdmin()
+                : $courses->forInstructor((int) $user['id']);
+            Api::send($list);
+        }
+        Api::send($courses->publishedWithInstructor());
+    }
+
+    if ($method === 'POST') {
+        $user = Api::requireWriter($auth);
+        [$errors, $data] = CourseValidator::course(Api::body());
+        if ($errors !== []) {
+            throw new ApiException(400, 'validation_failed', 'Please fix the highlighted fields.', $errors);
+        }
+        $data['slug'] = CourseValidator::slug($data['title'], $courses);
+        // Admin-created courses are owned by the admin account.
+        Api::send($courses->create($data, (int) $user['id']), 201);
+    }
+
+    throw new ApiException(400, 'method_not_allowed', 'Method not allowed on this endpoint.');
+});

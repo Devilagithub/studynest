@@ -1,0 +1,66 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Enrolment endpoint (Day 4, see README).
+ *   GET    /api/enrollments.php                 my enrolled courses + progress
+ *   POST   /api/enrollments.php {course_id}     enrol (student, published only)
+ *   DELETE /api/enrollments.php?course_id=...   unenrol (progress is deleted)
+ */
+require dirname(__DIR__, 2) . '/src/bootstrap.php';
+
+use StudyNest\Api;
+use StudyNest\ApiException;
+
+Api::handle(function () use ($auth, $courses) {
+    $method = $_SERVER['REQUEST_METHOD'];
+    $user = Api::requireUser($auth); // guests: 401
+
+    if ($method === 'GET') {
+        Api::send($courses->myLearning((int) $user['id']));
+    }
+
+    if ($method === 'POST') {
+        $courseId = filter_var(Api::body()['course_id'] ?? null, FILTER_VALIDATE_INT);
+        if (!$courseId) {
+            throw new ApiException(400, 'validation_failed', 'Please fix the highlighted fields.',
+                ['course_id' => 'Course is required.']);
+        }
+        $course = $courses->findById($courseId);
+        // Drafts stay invisible (404), so enrolment in a draft is rejected
+        // without revealing that the draft exists.
+        if ($course === null || $course['status'] !== 'published') {
+            throw new ApiException(404, 'not_found', 'Course not found.');
+        }
+        if ((int) $course['instructor_id'] === (int) $user['id']) {
+            throw new ApiException(403, 'forbidden', 'You cannot enrol in your own course.');
+        }
+        if ($user['role'] !== 'student') {
+            throw new ApiException(403, 'forbidden', 'Only students can enrol in courses.');
+        }
+        if ($courses->isEnrolled((int) $user['id'], $course['id'])) {
+            throw new ApiException(409, 'already_enrolled', 'You are already enrolled in this course.');
+        }
+        try {
+            $courses->enrol((int) $user['id'], $course['id']);
+        } catch (\PDOException) {
+            // UNIQUE(student_id, course_id) is the final duplicate guard.
+            throw new ApiException(409, 'already_enrolled', 'You are already enrolled in this course.');
+        }
+        Api::send([
+            'course_id' => $course['id'], 'slug' => $course['slug'],
+            'enrolled' => true, 'progress_percentage' => 0,
+        ], 201);
+    }
+
+    if ($method === 'DELETE') {
+        $courseId = filter_input(INPUT_GET, 'course_id', FILTER_VALIDATE_INT);
+        if (!$courseId || !$courses->isEnrolled((int) $user['id'], $courseId)) {
+            throw new ApiException(404, 'not_found', 'Enrolment not found.');
+        }
+        $courses->unenrol((int) $user['id'], $courseId);
+        Api::send(['course_id' => $courseId, 'enrolled' => false]);
+    }
+
+    throw new ApiException(400, 'method_not_allowed', 'Method not allowed on this endpoint.');
+});
