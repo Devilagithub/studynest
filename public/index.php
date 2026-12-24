@@ -26,5 +26,5 @@ echo View::header($user, 'Learn something new');
     <div class="grid" id="course-grid"></div>
   </main>
 
-  <script src="/assets/js/app.js"></script>
+  <script src="/assets/js/app.js?v=2"></script>
 <?php echo View::footer(); ?>
