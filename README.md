@@ -4,7 +4,10 @@ A small online learning platform: instructors publish courses made of ordered
 lessons, students enrol and track their progress. LogicFast Full Stack Development Internship project. Day 1: setup,
 architecture, database schema, seed data, and a home page reading live course
 data. Day 2: registration, login/logout, protected dashboard, and
-role-based pages (student / instructor / admin).
+role-based pages (student / instructor / admin). Day 3: Course Management
+API with ownership rules, lesson management, instructor UI, and a public
+course detail page. Day 4: enrolment, student
+ dashboard (My Learning) and lesson progress tracking.
 
 ![StudyNest home page](docs/homepage.png)
 
@@ -16,8 +19,10 @@ role-based pages (student / instructor / admin).
 - HTML, CSS, vanilla JavaScript (no build step)
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the architecture and
-schema design, and [docs/AUTH.md](docs/AUTH.md) for authentication,
-sessions, role checks, and brute-force lockout.
+schema design, [docs/AUTH.md](docs/AUTH.md) for authentication,
+sessions, role checks, and brute-force lockout, and
+[docs/API.md](docs/API.md) for every course/lesson endpoint, its role,
+fields, and example request/response.
 
 ## Setup (2 commands)
 
@@ -50,6 +55,75 @@ Seeded test accounts (fictional, demo password `password123` for all):
 
 ![StudyNest login page](docs/login.png)
 
+## Course Management API (Day 3)
+
+Instructors manage their own courses and lessons; admins manage all;
+students can only read published material. Ownership is enforced on the
+server for every write (another instructor's course id returns 403),
+all input is validated on the server (title 5-100 characters, price
+never negative, level/status from fixed lists), and every endpoint
+returns the same shapes: `{"data": ...}` on success and
+`{"error": {"code", "message", "fields"}}` on failure, with status
+codes 200/201/400/401/403/404. Draft courses and their lessons are
+invisible to guests and students (404), and non-enrolled viewers see
+lesson titles only. Full reference: [docs/API.md](docs/API.md).
+
+Instructor UI: **My Courses** (`/my-courses/`) lists your courses with
+Draft/Published badges, publish/unpublish and delete (with
+confirmation); the create/edit form shows inline server errors; the
+lesson manager adds, edits, reorders (move up/down) and deletes
+lessons. Public course pages live at `/course/?slug=...` with a proper
+404 page for unknown slugs.
+
+![StudyNest My Courses](docs/my-courses.png)
+
+![StudyNest course detail page](docs/course-detail.png)
+
+Two instructor test accounts for the ownership rules (demo password
+`password123`): `ayesha.rahman@studynest.test` and
+`daniel.carter@studynest.test`. Log in as Daniel and try to edit
+Ayesha's course (id 1) - the API and the UI both refuse with 403.
+
+## Enrolment & Progress (Day 4)
+
+Rules, all checked on the server:
+
+- A student can enrol only in a **published** course. Draft courses are
+  invisible to students/guests, so enrolment in a draft is rejected (404).
+- **Duplicate enrolment is blocked** twice: the API answers 409
+  `already_enrolled`, and the database has `UNIQUE(student_id, course_id)`
+  on `enrollments`, so a duplicate row is impossible even under race.
+- An **instructor cannot enrol in their own course** (403); only students
+  enrol at all. Guests get 401.
+- **My Learning** (`/my-learning/`, the student dashboard) lists every
+  enrolled course with title, instructor, progress % and a **Continue**
+  button; with no enrolments it shows an empty state with a browse link.
+- An enrolled student can **mark a lesson complete and unmark it** on the
+  course page. Progress = completed lessons / total lessons, rounded;
+  a course with **0 lessons is 0%** (never a divide-by-zero). Only an
+  enrolled student may change progress (403 otherwise, 401 for guests).
+- The course page shows the right state for each viewer: guest
+  (log in to enrol), student not enrolled (Enrol now), enrolled
+  (progress bar, lesson toggles, unenrol), and the owner (enrolled
+  student count + manage links). **My Courses** also shows the enrolled
+  count per course for the instructor.
+- **Unenrol** deletes the enrolment **and** that student's lesson
+  completions for the course, so re-enrolling starts again from 0%.
+- Seed data includes student enrolments with matching completed lessons,
+  so progress percentages are real completed/total values (for example
+  Ali Hassan: HTML & CSS Foundations 5/5 = 100%, JavaScript 2/4 = 50%).
+
+Endpoints: `GET/POST/DELETE /api/enrollments.php` and
+`POST /api/lesson-progress.php` (same `{"data": ...}` / `{"error": ...}`
+shapes as Day 3). Test accounts (demo password `password123`):
+`ali.hassan@studynest.test` (student, enrolled with progress),
+`ayesha.rahman@studynest.test` (instructor; enrolment in her own
+course is refused), `daniel.carter@studynest.test` (instructor).
+
+![StudyNest My Learning](docs/my-learning.png)
+
+![StudyNest enrolled course page](docs/course-enrolled.png)
+
 Useful variations:
 
 ```bash
@@ -71,7 +145,7 @@ All names and content are fictional:
 - 1 admin, 2 instructors, 6 students
 - 6 courses across 4 categories (Web Development, Data Science, Design, Marketing)
 - 25 lessons (3-5 per course, ordered)
-- 12 enrolments with varied progress percentages
+- 12 enrolments with completed lessons matching their progress
 
 Every seeded account uses the demo password `password123` (stored only as a
 `password_hash` value). Example: `ayesha.rahman@studynest.test` (instructor),
@@ -80,11 +154,14 @@ Every seeded account uses the demo password `password123` (stored only as a
 ## Database schema
 
 - `users` - name, unique email, password hash, role (student/instructor/admin)
-- `courses` - title, unique slug, description, category, level, price, instructor
+- `courses` - title, unique slug, description, category, level, price, instructor,
+  status (draft/published)
 - `lessons` - course, title, content, video URL placeholder, order
   (unique per course)
 - `enrollments` - student, course, enrolled date, progress 0-100
   (unique per student + course, so duplicate enrolments are impossible)
+- `lesson_completions` - student, lesson, completed date
+  (unique per student + lesson; progress is computed from these rows)
 
 Foreign keys are enforced (`PRAGMA foreign_keys = ON`): deleting a course
 cascades to its lessons and enrolments; an instructor with courses cannot be
@@ -98,7 +175,7 @@ instructor/course joins, and ordered lesson fetching - details in
 public/     Web root: home, login/, register/, dashboard/, role pages, api/
 src/        Database, repositories, Auth and View (all SQL lives here)
 database/   schema.sql migrations, seed.php, migrate.php runner
-docs/       ARCHITECTURE.md, AUTH.md and homepage.png screenshot
+docs/       ARCHITECTURE.md, AUTH.md, API.md and screenshots
 tools/      lint.php quality check (PHP equivalent of a linter run)
 storage/    Generated SQLite database (git-ignored)
 ```
