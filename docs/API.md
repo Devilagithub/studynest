@@ -1,4 +1,4 @@
-# StudyNest API (Day 3: Course Management API with Ownership Rules)
+# StudyNest API (Day 3 ownership rules, Day 4 enrolment, Day 5 search/filters/sorting/pagination)
 
 Base URL (local): `http://localhost:8000`
 Authentication: the same HttpOnly session cookie as the website
@@ -68,34 +68,57 @@ The `slug` is generated from the title on create (unique, e.g.
 
 ## Endpoints
 
-### GET /api/courses.php — list published courses
+### GET /api/courses.php — search published courses (Day 5)
 
-Role: anyone (guest, student, instructor, admin).
-Returns published courses only.
+Role: anyone (guest, student, instructor, admin). Published courses only;
+search, filters, sorting and pagination all run **on the server**.
+
+| Parameter | Values | Default | Meaning |
+|-----------|--------|---------|---------|
+| `q` | any text | empty | Case-insensitive search in **title and description** (`%`/`_` are literal, not wildcards) |
+| `category` | e.g. `Design` | empty (all) | Exact category, case-insensitive; combine with `q`/`level` |
+| `level` | `Beginner`, `Intermediate`, `Advanced` | empty (all) | Exact level; unknown values match nothing |
+| `sort` | `newest`, `price_asc`, `price_desc`, `title_asc` | `newest` | Whitelisted; anything else falls back to `newest` |
+| `page` | whole number | `1` | 9 courses per page; out-of-range pages clamp to the first/last page |
 
 ```http
-GET /api/courses.php
+GET /api/courses.php?q=javascript&category=Web%20Development&level=Beginner&sort=price_asc&page=1
 ```
 
 ```json
 {
   "data": [
     {
-      "id": 1,
-      "title": "HTML & CSS Foundations",
-      "slug": "html-css-foundations",
-      "description": "Build clean, responsive web pages from scratch...",
+      "id": 2,
+      "title": "JavaScript for Beginners",
+      "slug": "javascript-for-beginners",
+      "description": "Learn variables, functions, arrays...",
       "category": "Web Development",
       "level": "Beginner",
-      "price": 29.99,
+      "price": 39.99,
       "status": "published",
       "instructor_id": 1,
       "instructor_name": "Ayesha Rahman",
-      "lesson_count": 5
+      "lesson_count": 4,
+      "enrolled_count": 2,
+      "created_at": "2026-10-29 10:00:00"
     }
-  ]
+  ],
+  "meta": {
+    "total": 20,
+    "page": 1,
+    "per_page": 9,
+    "total_pages": 3,
+    "categories": ["Business", "Data Science", "Design", "Marketing", "Web Development"]
+  }
 }
 ```
+
+`meta.total` is the full match count (for "N courses found"),
+`meta.categories` feeds the category dropdown, and an empty match returns
+`"data": []` with `"total": 0` — never an error. The home page keeps
+`q/category/level/sort/page` in the URL query string, so refresh and
+Back/Forward restore the same view; changing any filter resets to page 1.
 
 ### GET /api/courses.php?scope=mine — my courses, drafts included
 
