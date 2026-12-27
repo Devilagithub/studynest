@@ -25,7 +25,13 @@ Api::handle(function () use ($auth, $courses) {
                 : $courses->forInstructor((int) $user['id']);
             Api::send($list);
         }
-        Api::send($courses->publishedWithInstructor());
+        $result = $courses->searchPublished([
+            'q' => $_GET['q'] ?? '', 'category' => $_GET['category'] ?? '',
+            'level' => $_GET['level'] ?? '', 'sort' => $_GET['sort'] ?? 'newest',
+            'page' => $_GET['page'] ?? 1, 'per_page' => 9,
+        ]);
+        $data = $result['data']; unset($result['data']);
+        Api::send($data, 200, $result);
     }
 
     if ($method === 'POST') {
