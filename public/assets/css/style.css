@@ -100,3 +100,22 @@ main { padding: 52px 20px 64px; }
 .enrol-box { margin: 22px 0; }
 .enrol-box .progress { margin: 12px 0; }
 .empty-state { text-align: center; padding: 36px 22px; }
+
+/* Day 5 catalogue controls */
+.visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+.catalogue-controls { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:18px; margin-bottom:26px; display:grid; gap:14px; }
+.search-row { display:flex; gap:10px; }
+.search-row input { flex:1; border:1px solid var(--border); border-radius:10px; font:inherit; padding:12px 14px; min-width:0; }
+.search-row input:focus, .filter-row select:focus { border-color:var(--brand); outline:2px solid #dbeafe; }
+.filter-row { display:flex; flex-wrap:wrap; gap:14px; align-items:end; }
+.filter-row label { display:grid; gap:6px; font-weight:600; font-size:14px; flex:1 1 160px; }
+.filter-row select { border:1px solid var(--border); border-radius:10px; font:inherit; padding:11px 12px; background:#fff; width:100%; }
+.control-btn { background:#fff; border:1px solid var(--border); border-radius:10px; color:var(--muted); cursor:pointer; font:inherit; font-weight:700; padding:11px 18px; min-height:44px; }
+.control-btn:hover { color:var(--brand); border-color:var(--brand); }
+.active-filters { color:var(--muted); font-size:14px; font-weight:600; }
+.grid[aria-busy="true"] { opacity:.55; }
+.pagination { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:32px; }
+.pagination button { background:#fff; border:1px solid var(--border); border-radius:10px; cursor:pointer; font:inherit; font-weight:700; min-width:44px; min-height:44px; padding:10px 16px; color:var(--ink); }
+.pagination button.current { background:var(--brand); border-color:var(--brand); color:#fff; }
+.pagination button:disabled { opacity:.45; cursor:not-allowed; }
+@media (max-width:768px){ .filter-row label{flex:1 1 100%;} .search-row input{min-height:48px;} }
