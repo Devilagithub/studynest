@@ -29,7 +29,7 @@ final class CourseRepository
     private function courseSelect(): string
     {
         return 'SELECT c.id, c.title, c.slug, c.description, c.category, c.level,
-                       c.price, c.status, c.instructor_id,
+                       c.price, c.status, c.instructor_id, c.created_at,
                        u.name AS instructor_name,
                        COUNT(l.id) AS lesson_count,
                        (SELECT COUNT(*) FROM enrollments e WHERE e.course_id = c.id) AS enrolled_count
@@ -46,6 +46,46 @@ final class CourseRepository
             . " WHERE c.status = 'published' GROUP BY c.id ORDER BY c.category, c.title"
         );
         return array_map($this->normalizeCourse(...), $stmt->fetchAll());
+    }
+
+
+    /**
+     * Day 5 catalogue search: published only, case-insensitive search in
+     * title + description, combined category/level filters, whitelisted
+     * sorting and server-side pagination (9 per page by default).
+     * @return array{data:array,total:int,page:int,per_page:int,total_pages:int,categories:string[]}
+     */
+    public function searchPublished(array $f): array
+    {
+        $where = ["c.status = 'published'"]; $params = [];
+        $q = trim((string)($f['q'] ?? ''));
+        if ($q !== '') {
+            $like = '%' . strtr(mb_strtolower($q), ['\\'=>'\\\\','%'=>'\\%','_'=>'\\_']) . '%';
+            $where[] = "(LOWER(c.title) LIKE ? ESCAPE '\\' OR LOWER(c.description) LIKE ? ESCAPE '\\')";
+            $params[] = $like; $params[] = $like;
+        }
+        foreach (['category','level'] as $key) {
+            $v = trim((string)($f[$key] ?? ''));
+            if ($v !== '') { $where[] = "LOWER(c.$key) = LOWER(?)"; $params[] = $v; }
+        }
+        $sorts = [
+            'newest' => 'c.created_at DESC, c.id DESC',
+            'price_asc' => 'c.price ASC, c.title COLLATE NOCASE ASC',
+            'price_desc' => 'c.price DESC, c.title COLLATE NOCASE ASC',
+            'title_asc' => 'c.title COLLATE NOCASE ASC',
+        ];
+        $sort = $sorts[$f['sort'] ?? ''] ?? $sorts['newest'];
+        $perPage = max(1, min(50, (int)($f['per_page'] ?? 9)));
+        $whereSql = implode(' AND ', $where);
+        $stmt = $this->pdo->prepare("SELECT COUNT(*) FROM courses c WHERE $whereSql");
+        $stmt->execute($params); $total = (int)$stmt->fetchColumn();
+        $totalPages = max(1, (int)ceil($total / $perPage));
+        $page = max(1, min($totalPages, (int)($f['page'] ?? 1)));
+        $stmt = $this->pdo->prepare($this->courseSelect() . " WHERE $whereSql GROUP BY c.id ORDER BY $sort LIMIT ? OFFSET ?");
+        $stmt->execute([...$params, $perPage, ($page-1)*$perPage]);
+        $cats = $this->pdo->query("SELECT DISTINCT category FROM courses WHERE status='published' ORDER BY category COLLATE NOCASE")->fetchAll(PDO::FETCH_COLUMN);
+        return ['data'=>array_map($this->normalizeCourse(...), $stmt->fetchAll()),
+            'total'=>$total,'page'=>$page,'per_page'=>$perPage,'total_pages'=>$totalPages,'categories'=>$cats];
     }
 
     /** Backwards-compatible name for the home page list (published only). */

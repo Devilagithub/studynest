@@ -23,11 +23,13 @@ final class ApiException extends \Exception
  */
 final class Api
 {
-    public static function send(mixed $data, int $status = 200): never
+    public static function send(mixed $data, int $status = 200, ?array $meta = null): never
     {
         http_response_code($status);
         header('Content-Type: application/json');
-        echo json_encode(['data' => $data], JSON_PRETTY_PRINT);
+        $payload = ['data' => $data];
+        if ($meta !== null) { $payload['meta'] = $meta; }
+        echo json_encode($payload, JSON_PRETTY_PRINT);
         exit;
     }
 
