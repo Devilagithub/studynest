@@ -6,8 +6,8 @@ architecture, database schema, seed data, and a home page reading live course
 data. Day 2: registration, login/logout, protected dashboard, and
 role-based pages (student / instructor / admin). Day 3: Course Management
 API with ownership rules, lesson management, instructor UI, and a public
-course detail page. Day 4: enrolment, student
- dashboard (My Learning) and lesson progress tracking.
+course detail page. Day 4: enrolment, student dashboard (My Learning) and lesson progress
+tracking. Day 5: catalogue search, filters, sorting and pagination.
 
 ![StudyNest home page](docs/homepage.png)
 
@@ -83,6 +83,25 @@ Two instructor test accounts for the ownership rules (demo password
 `password123`): `ayesha.rahman@studynest.test` and
 `daniel.carter@studynest.test`. Log in as Daniel and try to edit
 Ayesha's course (id 1) - the API and the UI both refuse with 403.
+
+## Search, Filters, Sorting & Pagination (Day 5)
+
+The home page is a course catalogue backed by **20 seeded published
+courses** across 5 categories, all three levels, varied prices including
+free courses. Everything runs on the server (`GET /api/courses.php`):
+
+- **Search** matches title and description, case-insensitively, with a
+  Clear button and 300 ms debounce while typing (loading state shown).
+- **Filters** for category (loaded from the database) and level combine
+  with search; active filters and the result count are always shown.
+- **Sorting**: newest first, price low→high, price high→low, title A→Z.
+- **Pagination**: 9 courses per page with Previous/Next and page numbers.
+  Changing any search/filter/sort resets to page 1.
+- **URL sync**: `?q=&category=&level=&sort=&page=` — refresh and
+  Back/Forward restore the same view. No matches shows an empty state
+  with a Reset filters button. Filters stack cleanly on mobile.
+
+Full parameter reference: [docs/API.md](docs/API.md).
 
 ## Enrolment & Progress (Day 4)
 
