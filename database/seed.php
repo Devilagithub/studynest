@@ -2,8 +2,8 @@
 declare(strict_types=1);
 
 /**
- * Realistic fictional seed data: 2 instructors, 6 students, 6 courses across
- * 4 categories, 3-5 lessons per course, and enrolments with varied progress.
+ * Realistic fictional seed data: 2 instructors, 6 students, 20 published courses across
+ * 5 categories (all levels, varied prices incl. free), 3-5 lessons per course, and enrolments with varied progress.
  * Safe to re-run: existing seed rows are cleared first.
  */
 function seed(PDO $pdo): void
@@ -70,11 +70,67 @@ function seed(PDO $pdo): void
          'Understand SEO, social media, and email marketing well enough to run a first campaign.',
          'Marketing', 'Beginner', 24.99, 1,
          ['How digital marketing works', 'SEO fundamentals', 'Social media content', 'Email campaigns and metrics']],
+        ['Advanced JavaScript Patterns', 'advanced-javascript-patterns',
+         'Master closures, prototypes, async patterns and clean architecture in large JavaScript apps.',
+         'Web Development', 'Advanced', 79.99, 0,
+         ['Closures in depth', 'Async patterns', 'Architecture and testing']],
+        ['Laravel API Development', 'laravel-api-development',
+         'Build secure REST APIs with Laravel, validation, authentication and database relationships.',
+         'Web Development', 'Advanced', 89.99, 1,
+         ['Routing and controllers', 'Validation and resources', 'API authentication']],
+        ['Responsive Web Design', 'responsive-web-design',
+         'Free introduction to mobile-first layouts, flexible grids and media queries.',
+         'Web Development', 'Beginner', 0, 0,
+         ['Mobile-first thinking', 'Flexible grids', 'Media queries']],
+        ['React Front-End Basics', 'react-front-end-basics',
+         'Components, props, state and hooks for building modern interactive user interfaces.',
+         'Web Development', 'Intermediate', 69.99, 0,
+         ['Components and props', 'State and effects', 'Forms and lists']],
+        ['SQL for Analysts', 'sql-for-analysts',
+         'Query, join and summarise business data with practical SQL exercises.',
+         'Data Science', 'Beginner', 0, 1,
+         ['SELECT basics', 'Joins explained', 'Group by and reports']],
+        ['Machine Learning Foundations', 'machine-learning-foundations',
+         'Regression, classification and model evaluation explained with hands-on Python projects.',
+         'Data Science', 'Advanced', 99.99, 1,
+         ['What models learn', 'Regression and classification', 'Evaluating models']],
+        ['Data Visualisation Studio', 'data-visualisation-studio',
+         'Turn raw numbers into clear charts and dashboards people actually understand.',
+         'Data Science', 'Intermediate', 49.99, 1,
+         ['Choosing the right chart', 'Colour and clarity', 'Dashboard layout']],
+        ['Advanced UI Systems', 'advanced-ui-systems',
+         'Design systems, component libraries and accessibility for professional product teams.',
+         'Design', 'Advanced', 84.99, 0,
+         ['Design tokens', 'Component libraries', 'Accessibility checks']],
+        ['Graphic Design Starter', 'graphic-design-starter',
+         'Free starter course on composition, colour theory and typography for new designers.',
+         'Design', 'Beginner', 0, 0,
+         ['Composition basics', 'Colour theory', 'Typography choices']],
+        ['UX Research Methods', 'ux-research-methods',
+         'Interviews, usability tests and surveys that reveal what users really need.',
+         'Design', 'Intermediate', 59.99, 0,
+         ['Planning research', 'Usability testing', 'Sharing findings']],
+        ['Social Media Strategy', 'social-media-strategy',
+         'Plan content calendars, grow an audience and measure campaigns across platforms.',
+         'Marketing', 'Intermediate', 44.99, 1,
+         ['Audience research', 'Content calendars', 'Measuring results']],
+        ['Advanced SEO Playbook', 'advanced-seo-playbook',
+         'Technical SEO, site architecture and content strategy for competitive search results.',
+         'Marketing', 'Advanced', 74.99, 1,
+         ['Technical audits', 'Site architecture', 'Content strategy']],
+        ['Email Marketing Essentials', 'email-marketing-essentials',
+         'Free essentials: lists, welcome emails and campaigns that readers open.',
+         'Marketing', 'Beginner', 0, 1,
+         ['Building a list', 'Welcome emails', 'Campaign metrics']],
+        ['Business Communication', 'business-communication',
+         'Write clear emails, present ideas confidently and run productive meetings.',
+         'Business', 'Beginner', 19.99, 0,
+         ['Clear writing', 'Presenting ideas', 'Meeting skills']],
     ];
 
     $insertCourse = $pdo->prepare(
-        'INSERT INTO courses (title, slug, description, category, level, price, instructor_id, status)
-         VALUES (?, ?, ?, ?, ?, ?, ?, \'published\')'
+        'INSERT INTO courses (title, slug, description, category, level, price, instructor_id, status, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, \'published\', ?)'
     );
     $insertLesson = $pdo->prepare(
         'INSERT INTO lessons (course_id, title, content, video_url, sort_order)
@@ -82,8 +138,10 @@ function seed(PDO $pdo): void
     );
     $courseIds = [];
     $lessonIds = [];
-    foreach ($courses as [$title, $slug, $desc, $cat, $level, $price, $inst, $lessons]) {
-        $insertCourse->execute([$title, $slug, $desc, $cat, $level, $price, $instructors[$inst]]);
+    foreach ($courses as $ci => [$title, $slug, $desc, $cat, $level, $price, $inst, $lessons]) {
+        // Spread creation dates so "newest" sorting is meaningful.
+        $createdAt = date('Y-m-d H:i:s', strtotime('-' . (60 - $ci * 3) . ' days'));
+        $insertCourse->execute([$title, $slug, $desc, $cat, $level, $price, $instructors[$inst], $createdAt]);
         $courseId = (int) $pdo->lastInsertId();
         $courseIds[] = $courseId;
         $lessonIds[$courseId] = [];
@@ -125,7 +183,7 @@ function seed(PDO $pdo): void
     }
 
     $pdo->commit();
-    echo "Seeded 1 admin, 2 instructors, 6 students, 6 courses, "
+    echo "Seeded 1 admin, 2 instructors, 6 students, " . count($courses) . " courses, "
         . array_sum(array_map(fn ($c) => count($c[7]), $courses))
         . " lessons, " . count($enrollments) . " enrollments, {$completionCount} lesson completions.\n";
 }
