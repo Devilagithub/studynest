@@ -11,6 +11,7 @@ declare(strict_types=1);
 require dirname(__DIR__, 2) . '/src/bootstrap.php';
 
 use StudyNest\Api;
+use StudyNest\CoverUpload;
 use StudyNest\View;
 
 $user = $auth->user();
@@ -77,6 +78,10 @@ echo View::header($user, $course['title']);
 ?>
 <main class="container">
   <div class="course-hero">
+    <img class="course-cover"
+         src="<?= View::e(CoverUpload::url($course['cover_image'] ?? null)) ?>"
+         alt="<?= View::e($course['title']) ?> cover image"
+         onerror="this.onerror=null;this.src='<?= CoverUpload::PLACEHOLDER ?>'">
     <span class="badge"><?= View::e($course['category']) ?></span>
     <span class="badge level"><?= View::e($course['level']) ?></span>
     <?php if ($course['status'] === 'draft'): ?>
