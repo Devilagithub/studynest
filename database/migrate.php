@@ -29,6 +29,10 @@ if (!in_array('status', $columns, true)) {
     $pdo->exec("UPDATE courses SET status = 'published'");
     $pdo->exec('CREATE INDEX IF NOT EXISTS idx_courses_status ON courses(status)');
 }
+// Day 6 migration: course cover image path (nullable, placeholder shown when empty).
+if (!in_array('cover_image', $columns, true)) {
+    $pdo->exec('ALTER TABLE courses ADD COLUMN cover_image TEXT');
+}
 echo "Migrations applied (users, courses, lessons, enrollments, lesson_completions, login_attempts).\n";
 
 if (in_array('--seed', $args, true)) {

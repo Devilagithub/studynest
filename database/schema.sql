@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS courses (
     category      TEXT NOT NULL,
     level         TEXT NOT NULL CHECK (level IN ('Beginner', 'Intermediate', 'Advanced')),
     price         REAL NOT NULL DEFAULT 0 CHECK (price >= 0),
+    cover_image   TEXT,
     instructor_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
     status        TEXT NOT NULL DEFAULT 'draft'
                   CHECK (status IN ('draft', 'published')),
