@@ -9,6 +9,7 @@ declare(strict_types=1);
 require dirname(__DIR__, 2) . '/src/bootstrap.php';
 
 use StudyNest\CourseValidator;
+use StudyNest\CoverUpload;
 use StudyNest\View;
 
 $user = $auth->requireRole(['instructor', 'admin']);
@@ -43,15 +44,25 @@ $values = $course ?? [
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     [$errors, $data] = CourseValidator::course($_POST, $course);
     $values = array_merge($values, $_POST);
+    [$coverError, $coverPath] = CoverUpload::store($_FILES['cover_image'] ?? null);
+    if ($coverError !== null) {
+        $errors['cover_image'] = $coverError;
+    }
     if ($errors === []) {
+        $data['cover_image'] = $coverPath ?? ($course['cover_image'] ?? null);
         if ($course === null) {
             $data['slug'] = CourseValidator::slug($data['title'], $courses);
             $courses->create($data, (int) $user['id']);
         } else {
             $courses->update($course['id'], $data);
+            if ($coverPath !== null) {
+                CoverUpload::remove($course['cover_image'] ?? null);
+            }
         }
         header('Location: /my-courses/');
         exit;
+    } elseif ($coverPath !== null) {
+        CoverUpload::remove($coverPath); // form failed: do not keep the file
     }
 }
 
@@ -61,7 +72,7 @@ echo View::header($user, $course === null ? 'New course' : 'Edit course');
   <div class="form-card">
     <h2><?= $course === null ? 'New course' : 'Edit course' ?></h2>
     <p class="auth-sub">Courses start as drafts until you publish them.</p>
-    <form method="post" novalidate>
+    <form method="post" enctype="multipart/form-data" novalidate>
       <div class="field">
         <label for="title">Title</label>
         <input id="title" name="title" type="text" required
@@ -108,6 +119,15 @@ echo View::header($user, $course === null ? 'New course' : 'Edit course');
         </select>
         <?= View::fieldError($errors, 'status') ?>
       </div>
+      <div class="field">
+        <label for="cover_image">Cover image (JPG, PNG or WebP, max 2 MB)</label>
+        <img id="cover-preview" class="cover-preview"
+             src="<?= View::e(CoverUpload::url($course['cover_image'] ?? null)) ?>"
+             alt="Course cover preview">
+        <input id="cover_image" name="cover_image" type="file"
+               accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+        <?= View::fieldError($errors, 'cover_image') ?>
+      </div>
       <button type="submit" class="btn auth-btn">
         <?= $course === null ? 'Create course' : 'Save changes' ?>
       </button>
@@ -115,4 +135,15 @@ echo View::header($user, $course === null ? 'New course' : 'Edit course');
     </form>
   </div>
 </main>
+<script>
+document.getElementById('cover_image').addEventListener('change', function () {
+  var file = this.files && this.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function (e) {
+    document.getElementById('cover-preview').src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+});
+</script>
 <?php echo View::footer(); ?>
