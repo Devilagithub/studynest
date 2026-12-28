@@ -100,6 +100,9 @@ function courseCard(c) {
   const price = c.price === 0 ? 'Free' : '$' + c.price.toFixed(2);
   return `
     <article class="card">
+      <img class="card-cover" src="${escapeHtml(c.cover_image || '/assets/img/course-placeholder.svg')}"
+           alt="" loading="lazy"
+           onerror="this.onerror=null;this.src='/assets/img/course-placeholder.svg'">
       <div class="card-top">
         <span class="badge">${escapeHtml(c.category)}</span>
         <span class="badge level">${escapeHtml(c.level)}</span>
