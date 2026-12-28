@@ -7,7 +7,8 @@ data. Day 2: registration, login/logout, protected dashboard, and
 role-based pages (student / instructor / admin). Day 3: Course Management
 API with ownership rules, lesson management, instructor UI, and a public
 course detail page. Day 4: enrolment, student dashboard (My Learning) and lesson progress
-tracking. Day 5: catalogue search, filters, sorting and pagination.
+tracking. Day 5: catalogue search, filters, sorting and pagination. Day 6: course
+cover-image uploads and the admin panel.
 
 ![StudyNest home page](docs/homepage.png)
 
@@ -143,6 +144,42 @@ course is refused), `daniel.carter@studynest.test` (instructor).
 
 ![StudyNest enrolled course page](docs/course-enrolled.png)
 
+## Cover Image Uploads & Admin Panel (Day 6)
+
+**Cover image upload** on the course create/edit form (`/my-courses/edit.php`):
+
+- Accepted types: **JPG, PNG and WebP only** — checked from the file
+  contents (MIME type), so a renamed `.txt`/`.exe` is rejected with a
+  clear error under the field.
+- **Maximum size 2 MB** — larger files are rejected with a message.
+- Stored in `public/uploads/covers/` with a random file name; the path
+  (`/uploads/covers/...`) is saved in `courses.cover_image`.
+- The form shows a **live preview** when you select or replace an image,
+  and replacing a cover deletes the old file.
+- The cover shows on **course cards** (home catalogue) and on the
+  **course detail page**. Courses without a cover show a clean
+  placeholder (`public/assets/img/course-placeholder.svg`), never a
+  broken-image icon.
+
+**Admin panel** at `/admin/` (Admin link in the navbar, visible to admins only):
+
+- Overview stats: total users, total courses, total enrolments.
+- Users list: name, email, role, joined date.
+- Courses list: title, instructor, status, enrolment count, and a
+  **Delete** action with a confirmation prompt. Deleting a course also
+  removes its enrolments, lesson progress, lessons and cover file —
+  no orphan rows.
+- Every admin route is protected on the server: students and
+  instructors get **403**, guests are sent to login, and no admin data
+  is shown to non-admins.
+
+Seeded admin account: `admin@studynest.test` / `password123`
+(fictional demo account, same password as the other seeded accounts).
+
+Admin routes: `GET /admin/` (panel), `POST /admin/` with
+`action=delete_course&course_id=...` (delete, admin only).
+
+
 Useful variations:
 
 ```bash
@@ -174,7 +211,7 @@ Every seeded account uses the demo password `password123` (stored only as a
 
 - `users` - name, unique email, password hash, role (student/instructor/admin)
 - `courses` - title, unique slug, description, category, level, price, instructor,
-  status (draft/published)
+  status (draft/published), cover image path (nullable)
 - `lessons` - course, title, content, video URL placeholder, order
   (unique per course)
 - `enrollments` - student, course, enrolled date, progress 0-100
