@@ -75,7 +75,7 @@ final class UserRepository
     public function allUsers(): array
     {
         return $this->pdo
-            ->query('SELECT name, email, role FROM users ORDER BY role, name')
+            ->query('SELECT name, email, role, created_at FROM users ORDER BY role, name')
             ->fetchAll();
     }
 }

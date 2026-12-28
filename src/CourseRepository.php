@@ -29,7 +29,7 @@ final class CourseRepository
     private function courseSelect(): string
     {
         return 'SELECT c.id, c.title, c.slug, c.description, c.category, c.level,
-                       c.price, c.status, c.instructor_id, c.created_at,
+                       c.price, c.status, c.cover_image, c.instructor_id, c.created_at,
                        u.name AS instructor_name,
                        COUNT(l.id) AS lesson_count,
                        (SELECT COUNT(*) FROM enrollments e WHERE e.course_id = c.id) AS enrolled_count
@@ -141,12 +141,13 @@ final class CourseRepository
     {
         $stmt = $this->pdo->prepare(
             'INSERT INTO courses
-                (title, slug, description, category, level, price, instructor_id, status)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+                (title, slug, description, category, level, price, instructor_id, status, cover_image)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
         $stmt->execute([
             $data['title'], $data['slug'], $data['description'], $data['category'],
             $data['level'], $data['price'], $instructorId, $data['status'],
+            $data['cover_image'] ?? null,
         ]);
         return $this->findById((int) $this->pdo->lastInsertId());
     }
@@ -154,14 +155,19 @@ final class CourseRepository
     /** Slug stays stable on update so existing links keep working. */
     public function update(int $id, array $data): array
     {
+        // Keep the existing cover when the caller did not send a new one.
+        if (!array_key_exists('cover_image', $data)) {
+            $data['cover_image'] = $this->findById($id)['cover_image'] ?? null;
+        }
         $stmt = $this->pdo->prepare(
             'UPDATE courses SET title = ?, description = ?, category = ?,
-                    level = ?, price = ?, status = ?
+                    level = ?, price = ?, status = ?, cover_image = ?
              WHERE id = ?'
         );
         $stmt->execute([
             $data['title'], $data['description'], $data['category'],
-            $data['level'], $data['price'], $data['status'], $id,
+            $data['level'], $data['price'], $data['status'],
+            $data['cover_image'] ?? null, $id,
         ]);
         return $this->findById($id);
     }
@@ -173,11 +179,33 @@ final class CourseRepository
         return $this->findById($id);
     }
 
+    /** Delete a course with its enrolments, progress and lessons (no orphans). */
     public function delete(int $id): void
     {
-        // Lessons and enrolments cascade via foreign keys.
-        $stmt = $this->pdo->prepare('DELETE FROM courses WHERE id = ?');
-        $stmt->execute([$id]);
+        $this->pdo->beginTransaction();
+        try {
+            $this->pdo->prepare(
+                'DELETE FROM lesson_completions
+                 WHERE lesson_id IN (SELECT id FROM lessons WHERE course_id = ?)'
+            )->execute([$id]);
+            $this->pdo->prepare('DELETE FROM enrollments WHERE course_id = ?')->execute([$id]);
+            $this->pdo->prepare('DELETE FROM lessons WHERE course_id = ?')->execute([$id]);
+            $this->pdo->prepare('DELETE FROM courses WHERE id = ?')->execute([$id]);
+            $this->pdo->commit();
+        } catch (\Throwable $e) {
+            $this->pdo->rollBack();
+            throw $e;
+        }
+    }
+
+    /** Admin overview counts: total users, courses and enrolments. */
+    public function adminStats(): array
+    {
+        return [
+            'users' => (int) $this->pdo->query('SELECT COUNT(*) FROM users')->fetchColumn(),
+            'courses' => (int) $this->pdo->query('SELECT COUNT(*) FROM courses')->fetchColumn(),
+            'enrolments' => (int) $this->pdo->query('SELECT COUNT(*) FROM enrollments')->fetchColumn(),
+        ];
     }
 
     public function isEnrolled(int $studentId, int $courseId): bool

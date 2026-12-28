@@ -8,6 +8,7 @@ require __DIR__ . '/View.php';
 require __DIR__ . '/Auth.php';
 require __DIR__ . '/CourseRepository.php';
 require __DIR__ . '/CourseValidator.php';
+require __DIR__ . '/CoverUpload.php';
 require __DIR__ . '/Api.php';
 
 use StudyNest\Auth;
