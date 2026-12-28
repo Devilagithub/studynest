@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450">
+  <rect width="800" height="450" fill="#e8eef7"/>
+  <rect x="290" y="120" width="220" height="150" rx="14" fill="none" stroke="#94a7c4" stroke-width="10"/>
+  <circle cx="345" cy="170" r="20" fill="#94a7c4"/>
+  <path d="M305 255 L375 195 L430 240 L465 212 L495 255 Z" fill="#94a7c4"/>
+  <text x="400" y="335" font-family="Arial, sans-serif" font-size="30" fill="#64748b" text-anchor="middle">StudyNest Course</text>
+</svg>
