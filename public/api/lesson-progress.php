@@ -14,12 +14,14 @@ use StudyNest\ApiException;
 
 Api::handle(function () use ($auth, $courses) {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        throw new ApiException(400, 'method_not_allowed', 'Method not allowed on this endpoint.');
+        throw new ApiException(405, 'method_not_allowed', 'Method not allowed on this endpoint.');
     }
     $user = Api::requireUser($auth); // guests: 401
     $body = Api::body();
     $lessonId = filter_var($body['lesson_id'] ?? null, FILTER_VALIDATE_INT);
-    if (!$lessonId || !array_key_exists('completed', $body)) {
+    $completedOk = array_key_exists('completed', $body)
+        && (is_bool($body['completed']) || in_array($body['completed'], [0, 1, '0', '1'], true));
+    if (!$lessonId || $lessonId < 1 || !$completedOk) {
         throw new ApiException(400, 'validation_failed', 'Please fix the highlighted fields.',
             ['lesson_id' => 'Lesson and completed are required.']);
     }

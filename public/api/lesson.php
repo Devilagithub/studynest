@@ -37,5 +37,5 @@ Api::handle(function () use ($auth, $courses) {
         Api::send($courses->updateLesson($lesson['id'], $data));
     }
 
-    throw new ApiException(400, 'method_not_allowed', 'Method not allowed on this endpoint.');
+    throw new ApiException(405, 'method_not_allowed', 'Method not allowed on this endpoint.');
 });

@@ -18,7 +18,8 @@ Api::handle(function () use ($auth, $courses) {
     $method = $_SERVER['REQUEST_METHOD'];
 
     if ($method === 'GET') {
-        $slug = trim((string) ($_GET['slug'] ?? ''));
+        $slugRaw = $_GET['slug'] ?? '';
+        $slug = is_string($slugRaw) && strlen($slugRaw) <= 120 ? trim($slugRaw) : '';
         $course = $slug !== '' ? $courses->findBySlug($slug) : null;
         $user = $auth->user();
         // Drafts are invisible to guests/students: answer 404, not 403,
@@ -58,7 +59,8 @@ Api::handle(function () use ($auth, $courses) {
         }
 
         if ($method === 'POST') {
-            $action = (string) ($_GET['action'] ?? '');
+            $actionRaw = $_GET['action'] ?? '';
+            $action = is_string($actionRaw) ? $actionRaw : '';
             if (!in_array($action, ['publish', 'unpublish'], true)) {
                 throw new ApiException(400, 'invalid_action', 'Action must be publish or unpublish.');
             }
@@ -76,5 +78,5 @@ Api::handle(function () use ($auth, $courses) {
         Api::send($courses->update($course['id'], $data));
     }
 
-    throw new ApiException(400, 'method_not_allowed', 'Method not allowed on this endpoint.');
+    throw new ApiException(405, 'method_not_allowed', 'Method not allowed on this endpoint.');
 });

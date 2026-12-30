@@ -59,7 +59,8 @@ Api::handle(function () use ($auth, $courses) {
         $body = Api::body();
         $order = $body['order'] ?? null;
         $existingIds = array_column($courses->lessonsForCourse($course['id']), 'id');
-        $orderIds = is_array($order) ? array_map('intval', $order) : [];
+        $orderIds = is_array($order) && count($order) <= 1000
+            ? array_map(fn ($v) => is_int($v) || (is_string($v) && ctype_digit($v)) ? (int) $v : -1, $order) : [];
         $sortedExisting = $existingIds;
         $sortedOrder = $orderIds;
         sort($sortedExisting);
@@ -75,5 +76,5 @@ Api::handle(function () use ($auth, $courses) {
         Api::send($courses->reorderLessons($course['id'], $orderIds));
     }
 
-    throw new ApiException(400, 'method_not_allowed', 'Method not allowed on this endpoint.');
+    throw new ApiException(405, 'method_not_allowed', 'Method not allowed on this endpoint.');
 });

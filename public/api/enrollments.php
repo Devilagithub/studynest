@@ -22,7 +22,7 @@ Api::handle(function () use ($auth, $courses) {
 
     if ($method === 'POST') {
         $courseId = filter_var(Api::body()['course_id'] ?? null, FILTER_VALIDATE_INT);
-        if (!$courseId) {
+        if (!$courseId || $courseId < 1) {
             throw new ApiException(400, 'validation_failed', 'Please fix the highlighted fields.',
                 ['course_id' => 'Course is required.']);
         }
@@ -55,12 +55,12 @@ Api::handle(function () use ($auth, $courses) {
 
     if ($method === 'DELETE') {
         $courseId = filter_input(INPUT_GET, 'course_id', FILTER_VALIDATE_INT);
-        if (!$courseId || !$courses->isEnrolled((int) $user['id'], $courseId)) {
+        if (!$courseId || $courseId < 1 || !$courses->isEnrolled((int) $user['id'], $courseId)) {
             throw new ApiException(404, 'not_found', 'Enrolment not found.');
         }
         $courses->unenrol((int) $user['id'], $courseId);
         Api::send(['course_id' => $courseId, 'enrolled' => false]);
     }
 
-    throw new ApiException(400, 'method_not_allowed', 'Method not allowed on this endpoint.');
+    throw new ApiException(405, 'method_not_allowed', 'Method not allowed on this endpoint.');
 });
