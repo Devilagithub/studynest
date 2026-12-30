@@ -25,7 +25,9 @@ Error (never a stack trace or raw database message):
 }
 ```
 
-`fields` is only present for validation errors, one message per field.
+`fields` is always present (empty object `{}` when not field-specific),
+one message per field for validation errors. This shape is used for every
+API error; internal details (stack traces, SQL, file paths) are never sent.
 
 ## Status codes
 
@@ -34,6 +36,9 @@ Error (never a stack trace or raw database message):
 | 200 | OK (read, update, publish/unpublish, delete, reorder) |
 | 201 | Created (new course or lesson) |
 | 400 | Validation failed, invalid JSON, or invalid action |
+| 405 | Method not allowed on this endpoint |
+| 409 | Duplicate enrolment (`already_enrolled`) |
+| 413 | Request body too large (`payload_too_large`, over 64 KB) |
 | 401 | Not logged in (`unauthenticated`) |
 | 403 | Logged in but not allowed (`forbidden`) |
 | 404 | Course/lesson not found, or a draft the viewer may not see |
