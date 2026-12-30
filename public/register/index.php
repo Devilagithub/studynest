@@ -17,9 +17,9 @@ $email = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     [$errors, $name, $email] = $auth->validateRegistration(
-        $_POST['name'] ?? '',
-        $_POST['email'] ?? '',
-        $_POST['password'] ?? ''
+        is_string($_POST['name'] ?? null) ? $_POST['name'] : '',
+        is_string($_POST['email'] ?? null) ? $_POST['email'] : '',
+        is_string($_POST['password'] ?? null) ? $_POST['password'] : ''
     );
     if ($errors === []) {
         try {
