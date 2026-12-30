@@ -8,7 +8,8 @@ role-based pages (student / instructor / admin). Day 3: Course Management
 API with ownership rules, lesson management, instructor UI, and a public
 course detail page. Day 4: enrolment, student dashboard (My Learning) and lesson progress
 tracking. Day 5: catalogue search, filters, sorting and pagination. Day 6: course
-cover-image uploads and the admin panel.
+cover-image uploads and the admin panel. Day 7: automated tests, consistent
+error handling and security hardening (see [SECURITY.md](SECURITY.md)).
 
 ![StudyNest home page](docs/homepage.png)
 
@@ -186,6 +187,7 @@ Useful variations:
 php database/migrate.php            # migrations only, no seed
 php database/migrate.php --fresh --seed   # rebuild the database from scratch
 php tools/lint.php                  # syntax-check every PHP file
+php tests/run.php                   # run the 21 automated tests (throwaway DB)
 ```
 
 Copy `.env.example` to `.env` if you want to change `DATABASE_PATH`,
@@ -193,6 +195,29 @@ Copy `.env.example` to `.env` if you want to change `DATABASE_PATH`,
 never commit real secrets. The generated database
 (`storage/studynest.sqlite`) is git-ignored and recreated by the seed command,
 so it is not included in the submission ZIP.
+
+## Testing, Error Handling & Security (Day 7)
+
+- **21 automated tests, all passing** (`php tests/run.php`, throwaway test
+  database, seeded data untouched): registration validation, login
+  correct/wrong, instructor creating a course, student blocked from
+  creating a course, duplicate enrolment blocked, progress calculation,
+  plus error-shape, header, CORS, cookie and oversized-input checks.
+- **One error shape** for every API error
+  (`{"error": {"code", "message", "fields"}}`) with correct status codes
+  (400/401/403/404/405/409/413/500) and no stack traces, SQL or file
+  paths leaked. Validation runs everywhere input arrives; oversized
+  bodies are rejected with 413.
+- **Security**: bcrypt password hashing, HttpOnly SameSite session
+  cookie, CORS restricted to the own site only, security headers
+  (CSP, nosniff, frame options, referrer/permissions policy, HSTS on
+  HTTPS), login rate limiting (5 failures = 15 minute lock), and no
+  secrets in the repo (`.env`/database git-ignored, placeholders only in
+  `.env.example`).
+- **Frontend**: friendly error message with a Retry button when courses
+  fail to load, empty states for no courses / no enrolments, and a
+  reload fallback instead of a blank screen on script errors.
+- Full details: [SECURITY.md](SECURITY.md).
 
 ## Seed data
 
@@ -233,6 +258,8 @@ src/        Database, repositories, Auth and View (all SQL lives here)
 database/   schema.sql migrations, seed.php, migrate.php runner
 docs/       ARCHITECTURE.md, AUTH.md, API.md and screenshots
 tools/      lint.php quality check (PHP equivalent of a linter run)
+tests/      run.php automated test suite (Day 7)
+SECURITY.md Day 7 hardening, error shape and test results
 storage/    Generated SQLite database (git-ignored)
 ```
 
