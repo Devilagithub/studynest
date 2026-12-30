@@ -66,7 +66,14 @@ async function loadCourses(push) {
     writeUrl(push);
   } catch (err) {
     if (seq !== requestSeq) return;
-    el('course-status').innerHTML = '<span class="error">Could not load courses. Run: php database/migrate.php --seed</span>';
+    // Friendly error with a retry option; the page never goes blank.
+    el('course-grid').innerHTML = '';
+    el('course-empty').hidden = true;
+    el('course-status').innerHTML =
+      '<span class="error">Sorry, courses could not be loaded. ' +
+      'Please check your connection and try again.</span> ' +
+      '<button type="button" id="retry-courses" class="control-btn">Retry</button>';
+    el('retry-courses').addEventListener('click', () => loadCourses(false));
   } finally {
     if (seq === requestSeq) grid.setAttribute('aria-busy', 'false');
   }
@@ -130,3 +137,13 @@ el('reset-filters').addEventListener('click', resetFilters);
 el('empty-reset').addEventListener('click', resetFilters);
 window.addEventListener('popstate', () => { readUrl(); syncControls(); loadCourses(false); });
 readUrl(); syncControls(); loadCourses(false);
+
+// Last-resort fallback: an unexpected script error shows a friendly
+// message with a reload option instead of a blank screen.
+window.addEventListener('error', () => {
+  const status = el('course-status');
+  if (status && !el('course-grid').children.length) {
+    status.innerHTML = '<span class="error">Something went wrong on this page.</span> ' +
+      '<button type="button" class="control-btn" onclick="location.reload()">Reload page</button>';
+  }
+});
