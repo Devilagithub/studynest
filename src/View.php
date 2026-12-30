@@ -35,7 +35,7 @@ final class View
             . '<html lang="en"><head><meta charset="UTF-8">'
             . '<meta name="viewport" content="width=device-width, initial-scale=1.0">'
             . '<title>' . self::e($title) . ' - StudyNest</title>'
-            . '<link rel="stylesheet" href="/assets/css/style.css?v=3"></head><body>'
+            . '<link rel="stylesheet" href="/assets/css/style.css?v=4"></head><body>'
             . '<header class="site-header"><div class="container header-inner">'
             . '<a class="logo" href="/">Study<span>Nest</span></a>'
             . '<nav>' . $nav . '</nav>'

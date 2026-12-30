@@ -10,12 +10,14 @@ require __DIR__ . '/CourseRepository.php';
 require __DIR__ . '/CourseValidator.php';
 require __DIR__ . '/CoverUpload.php';
 require __DIR__ . '/Api.php';
+require __DIR__ . '/Security.php';
 
 use StudyNest\Auth;
 use StudyNest\Database;
 use StudyNest\CourseRepository;
 use StudyNest\UserRepository;
 
+\StudyNest\Security::headers();
 Auth::startSession();
 
 $pdo = Database::connection();

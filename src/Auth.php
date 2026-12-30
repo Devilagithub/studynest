@@ -127,7 +127,7 @@ final class Auth
 
         if ($email === '') {
             $errors['email'] = 'Please enter your email address.';
-        } elseif (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+        } elseif (strlen($email) > 254 || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
             $errors['email'] = 'Please enter a valid email address.';
         } elseif ($this->users->findByEmail($email) !== null) {
             $errors['email'] = 'An account with this email already exists. Try logging in.';

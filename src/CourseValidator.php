@@ -13,6 +13,12 @@ final class CourseValidator
     public const LEVELS = ['Beginner', 'Intermediate', 'Advanced'];
     public const STATUSES = ['draft', 'published'];
 
+    /** Text value only when scalar; arrays/objects/bools are invalid input. */
+    private static function text(mixed $value): ?string
+    {
+        return is_scalar($value) && !is_bool($value) ? trim((string) $value) : null;
+    }
+
     public static function course(array $input, ?array $existing = null): array
     {
         $errors = [];
@@ -20,30 +26,31 @@ final class CourseValidator
             ? $input[$key]
             : ($existing[$key] ?? null);
 
-        $title = trim((string) ($get('title') ?? ''));
+        $title = self::text($get('title')) ?? '';
         if (mb_strlen($title) < 5 || mb_strlen($title) > 100) {
             $errors['title'] = 'Title must be between 5 and 100 characters.';
         }
 
-        $description = trim((string) ($get('description') ?? ''));
+        $description = self::text($get('description')) ?? '';
         if (mb_strlen($description) < 10) {
             $errors['description'] = 'Description must be at least 10 characters.';
         } elseif (mb_strlen($description) > 2000) {
             $errors['description'] = 'Description must be 2000 characters or fewer.';
         }
 
-        $category = trim((string) ($get('category') ?? ''));
+        $category = self::text($get('category')) ?? '';
         if (mb_strlen($category) < 2 || mb_strlen($category) > 60) {
             $errors['category'] = 'Category must be between 2 and 60 characters.';
         }
 
-        $level = (string) ($get('level') ?? '');
+        $level = self::text($get('level')) ?? '';
         if (!in_array($level, self::LEVELS, true)) {
             $errors['level'] = 'Level must be Beginner, Intermediate, or Advanced.';
         }
 
         $priceRaw = $get('price');
-        $price = is_numeric($priceRaw) ? (float) $priceRaw : null;
+        $price = is_numeric($priceRaw) && !is_bool($priceRaw) ? (float) $priceRaw : null;
+        if ($price !== null && !is_finite($price)) { $price = null; }
         if ($price === null) {
             $errors['price'] = 'Price must be a number.';
         } elseif ($price < 0) {
@@ -52,7 +59,7 @@ final class CourseValidator
             $errors['price'] = 'Price must be 10000 or less.';
         }
 
-        $status = (string) ($get('status') ?? 'draft');
+        $status = self::text($get('status')) ?? '';
         if (!in_array($status, self::STATUSES, true)) {
             $errors['status'] = 'Status must be draft or published.';
         }
@@ -75,25 +82,25 @@ final class CourseValidator
             ? $input[$key]
             : ($existing[$key] ?? null);
 
-        $title = trim((string) ($get('title') ?? ''));
+        $title = self::text($get('title')) ?? '';
         if (mb_strlen($title) < 3 || mb_strlen($title) > 150) {
             $errors['title'] = 'Lesson title must be between 3 and 150 characters.';
         }
 
-        $content = trim((string) ($get('content') ?? ''));
+        $content = self::text($get('content')) ?? '';
         if (mb_strlen($content) > 5000) {
             $errors['content'] = 'Lesson content must be 5000 characters or fewer.';
         }
 
-        $videoUrl = trim((string) ($get('video_url') ?? ''));
-        if ($videoUrl !== '' && filter_var($videoUrl, FILTER_VALIDATE_URL) === false) {
+        $videoUrl = self::text($get('video_url')) ?? '';
+        if ($videoUrl !== '' && (strlen($videoUrl) > 2048 || filter_var($videoUrl, FILTER_VALIDATE_URL) === false)) {
             $errors['video_url'] = 'Video URL must be a valid URL.';
         }
 
         $orderRaw = $get('sort_order');
         $order = null;
         if ($orderRaw !== null && $orderRaw !== '') {
-            if (!is_numeric($orderRaw) || (int) $orderRaw < 1) {
+            if (!is_numeric($orderRaw) || is_bool($orderRaw) || (int) $orderRaw < 1 || (int) $orderRaw > 10000) {
                 $errors['sort_order'] = 'Order must be a positive whole number.';
             } else {
                 $order = (int) $orderRaw;

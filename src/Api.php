@@ -37,10 +37,9 @@ final class Api
     {
         http_response_code($e->status);
         header('Content-Type: application/json');
-        $error = ['code' => $e->errorCode, 'message' => $e->getMessage()];
-        if ($e->fields !== []) {
-            $error['fields'] = $e->fields;
-        }
+        // One consistent shape for every error, fields always present.
+        $error = ['code' => $e->errorCode, 'message' => $e->getMessage(),
+                  'fields' => (object) $e->fields];
         echo json_encode(['error' => $error], JSON_PRETTY_PRINT);
         exit;
     }
@@ -49,6 +48,13 @@ final class Api
     public static function handle(callable $endpoint): void
     {
         try {
+            if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
+                if (!Security::isSameOrigin()) {
+                    throw new ApiException(403, 'forbidden', 'Cross-origin requests are not allowed.');
+                }
+                http_response_code(204);
+                exit;
+            }
             $endpoint();
         } catch (ApiException $e) {
             self::fail($e);
@@ -61,13 +67,26 @@ final class Api
     /** Request body as an array: JSON first, form fields as a fallback. */
     public static function body(): array
     {
+        $length = (int) ($_SERVER['CONTENT_LENGTH'] ?? 0);
+        if ($length > 65536) {
+            throw new ApiException(413, 'payload_too_large', 'Request is too large.');
+        }
         $raw = file_get_contents('php://input');
+        if (is_string($raw) && strlen($raw) > 65536) {
+            throw new ApiException(413, 'payload_too_large', 'Request is too large.');
+        }
         if (is_string($raw) && trim($raw) !== '') {
             $decoded = json_decode($raw, true);
             if (is_array($decoded)) {
                 return $decoded;
             }
             throw new ApiException(400, 'invalid_json', 'Request body must be valid JSON.');
+        }
+        foreach ($_POST as $value) {
+            if (is_array($value) || (is_string($value) && strlen($value) > 10000)) {
+                throw new ApiException(400, 'validation_failed',
+                    'Please fix the highlighted fields.', ['body' => 'Invalid or oversized input.']);
+            }
         }
         return $_POST;
     }
