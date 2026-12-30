@@ -16,13 +16,14 @@ $formError = null;
 $email = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $email = strtolower(trim($_POST['email'] ?? ''));
+    $emailRaw = $_POST['email'] ?? '';
+    $email = is_string($emailRaw) && strlen($emailRaw) <= 254 ? strtolower(trim($emailRaw)) : '';
     if ($email === '') {
         $errors['email'] = 'Please enter your email address.';
     } elseif (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
         $errors['email'] = 'Please enter a valid email address.';
     }
-    if (($_POST['password'] ?? '') === '') {
+    if (!is_string($_POST['password'] ?? null) || $_POST['password'] === '' || strlen($_POST['password']) > 72) {
         $errors['password'] = 'Please enter your password.';
     }
 
