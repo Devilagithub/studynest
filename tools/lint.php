@@ -7,7 +7,7 @@ declare(strict_types=1);
  * Usage: php tools/lint.php
  */
 $root = dirname(__DIR__);
-$dirs = ['public', 'src', 'database', 'tools'];
+$dirs = ['public', 'src', 'database', 'tools', 'tests'];
 $failures = 0;
 $checked = 0;
 
