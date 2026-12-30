@@ -60,5 +60,5 @@ echo View::header($user, 'Learn something new');
     <nav class="pagination" id="course-pagination" aria-label="Course pages"></nav>
   </main>
 
-  <script src="/assets/js/app.js?v=3"></script>
+  <script src="/assets/js/app.js?v=4"></script>
 <?php echo View::footer(); ?>
