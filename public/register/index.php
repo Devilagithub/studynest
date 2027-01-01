@@ -28,6 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $email,
                 password_hash($_POST['password'], PASSWORD_DEFAULT)
             );
+            $mailer->welcome($user);
             $auth->loginUser($user);
             header('Location: /dashboard/');
             exit;
