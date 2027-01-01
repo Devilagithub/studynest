@@ -10,6 +10,9 @@ course detail page. Day 4: enrolment, student dashboard (My Learning) and lesson
 tracking. Day 5: catalogue search, filters, sorting and pagination. Day 6: course
 cover-image uploads and the admin panel. Day 7: automated tests, consistent
 error handling and security hardening (see [SECURITY.md](SECURITY.md)).
+Day 8: simulated checkout for paid courses (mock sandbox, orders,
+My Orders) and email notifications logged locally (see
+[docs/PAYMENTS.md](docs/PAYMENTS.md)).
 
 ![StudyNest home page](docs/homepage.png)
 
@@ -187,7 +190,7 @@ Useful variations:
 php database/migrate.php            # migrations only, no seed
 php database/migrate.php --fresh --seed   # rebuild the database from scratch
 php tools/lint.php                  # syntax-check every PHP file
-php tests/run.php                   # run the 21 automated tests (throwaway DB)
+php tests/run.php                   # run the 30 automated tests (throwaway DB)
 ```
 
 Copy `.env.example` to `.env` if you want to change `DATABASE_PATH`,
@@ -198,7 +201,7 @@ so it is not included in the submission ZIP.
 
 ## Testing, Error Handling & Security (Day 7)
 
-- **21 automated tests, all passing** (`php tests/run.php`, throwaway test
+- **Automated tests, all passing** (21 on Day 7, now 30 with Day 8) (`php tests/run.php`, throwaway test
   database, seeded data untouched): registration validation, login
   correct/wrong, instructor creating a course, student blocked from
   creating a course, duplicate enrolment blocked, progress calculation,
@@ -218,6 +221,37 @@ so it is not included in the submission ZIP.
   fail to load, empty states for no courses / no enrolments, and a
   reload fallback instead of a blank screen on script errors.
 - Full details: [SECURITY.md](SECURITY.md).
+
+## Simulated Checkout & Email Notifications (Day 8, Sandbox Only)
+
+**Mock checkout** (no provider account, no real payment, no card form):
+enrolling in a **paid** course creates a pending `orders` row first
+(student, course, amount snapshot, currency, status
+pending/paid/failed), then opens the clearly-labelled sandbox checkout
+at `/checkout/?order_id=...` with **Simulate successful payment** /
+**Simulate failed payment** buttons. (With a real provider test mode,
+e.g. Stripe, the test card would be `4242 4242 4242 4242` on the
+provider's own page.) **Free courses skip checkout** and enrol
+immediately; the enrolment API returns `402 payment_required` for paid
+courses so checkout cannot be bypassed.
+
+Success is verified on the server from a **signed mock-provider
+confirmation** (also accepted at `POST /api/payment-webhook.php`,
+signature-checked, replay-safe) — never from the URL alone. The order
+is marked paid and the enrolment created **exactly once** (refresh /
+double-click safe). Failure marks the order failed, enrols nobody, and
+offers **Retry payment** (a fresh order; the failed attempt stays in
+history). Cancel leaves the order pending, resumable from **My Orders**
+(`/my-orders/` — students see their own orders, instructors orders for
+their courses, admins all; enforced on the server).
+
+**Emails** are rendered to a local log (`storage/mail.log`, no real
+sending, fictional addresses only): a **welcome email** on registration
+and an **enrolment confirmation** when an enrolment is first created,
+each with a clear subject, the student's name, the course title
+(confirmation), and a dashboard link. Provider/mail settings are
+environment variables with placeholders in `.env.example`. Full flow,
+test matrix and production notes: [docs/PAYMENTS.md](docs/PAYMENTS.md).
 
 ## Seed data
 
@@ -241,6 +275,8 @@ Every seeded account uses the demo password `password123` (stored only as a
   (unique per course)
 - `enrollments` - student, course, enrolled date, progress 0-100
   (unique per student + course, so duplicate enrolments are impossible)
+- `orders` - student, course, amount, currency, status
+  (pending/paid/failed), mock provider reference (unique; no card data)
 - `lesson_completions` - student, lesson, completed date
   (unique per student + lesson; progress is computed from these rows)
 
@@ -256,9 +292,9 @@ instructor/course joins, and ordered lesson fetching - details in
 public/     Web root: home, login/, register/, dashboard/, role pages, api/
 src/        Database, repositories, Auth and View (all SQL lives here)
 database/   schema.sql migrations, seed.php, migrate.php runner
-docs/       ARCHITECTURE.md, AUTH.md, API.md and screenshots
+docs/       ARCHITECTURE.md, AUTH.md, API.md, PAYMENTS.md and screenshots
 tools/      lint.php quality check (PHP equivalent of a linter run)
-tests/      run.php automated test suite (Day 7)
+tests/      run.php automated test suite (Day 7 + Day 8)
 SECURITY.md Day 7 hardening, error shape and test results
 storage/    Generated SQLite database (git-ignored)
 ```
