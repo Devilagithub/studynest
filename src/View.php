@@ -17,7 +17,7 @@ final class View
         if ($user === null) {
             $nav .= '<a href="/login/">Log in</a><a href="/register/">Register</a>';
         } else {
-            $nav .= '<a href="/dashboard/">Dashboard</a>';
+            $nav .= '<a href="/dashboard/">Dashboard</a><a href="/my-orders/">My Orders</a>';
             if ($user['role'] === 'instructor') {
                 $nav .= '<a href="/my-courses/">My Courses</a>';
             } elseif ($user['role'] === 'student') {
@@ -35,7 +35,7 @@ final class View
             . '<html lang="en"><head><meta charset="UTF-8">'
             . '<meta name="viewport" content="width=device-width, initial-scale=1.0">'
             . '<title>' . self::e($title) . ' - StudyNest</title>'
-            . '<link rel="stylesheet" href="/assets/css/style.css?v=4"></head><body>'
+            . '<link rel="stylesheet" href="/assets/css/style.css?v=5"></head><body>'
             . '<header class="site-header"><div class="container header-inner">'
             . '<a class="logo" href="/">Study<span>Nest</span></a>'
             . '<nav>' . $nav . '</nav>'
