@@ -53,6 +53,22 @@ CREATE TABLE IF NOT EXISTS lesson_completions (
     UNIQUE (student_id, lesson_id)
 );
 
+-- Orders (Day 8): one row per checkout attempt, created before payment.
+-- No card data is ever stored - only the mock provider reference.
+CREATE TABLE IF NOT EXISTS orders (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    student_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    course_id    INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+    amount       REAL NOT NULL CHECK (amount >= 0),
+    currency     TEXT NOT NULL DEFAULT 'USD',
+    status       TEXT NOT NULL DEFAULT 'pending'
+                 CHECK (status IN ('pending', 'paid', 'failed')),
+    provider     TEXT NOT NULL DEFAULT 'mock',
+    provider_ref TEXT UNIQUE,
+    created_at   TEXT NOT NULL DEFAULT (datetime('now')),
+    paid_at      TEXT
+);
+
 -- Brute-force protection: failed logins per email + IP address.
 -- 5 failures lock that pair for 15 minutes (see docs/AUTH.md).
 CREATE TABLE IF NOT EXISTS login_attempts (
@@ -71,3 +87,5 @@ CREATE INDEX IF NOT EXISTS idx_courses_status        ON courses(status);
 CREATE INDEX IF NOT EXISTS idx_enrollments_course_id ON enrollments(course_id);
 CREATE INDEX IF NOT EXISTS idx_completions_student ON lesson_completions(student_id);
 CREATE INDEX IF NOT EXISTS idx_completions_lesson ON lesson_completions(lesson_id);
+CREATE INDEX IF NOT EXISTS idx_orders_student_id  ON orders(student_id);
+CREATE INDEX IF NOT EXISTS idx_orders_course_id   ON orders(course_id);

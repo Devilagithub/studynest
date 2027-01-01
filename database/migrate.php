@@ -33,7 +33,7 @@ if (!in_array('status', $columns, true)) {
 if (!in_array('cover_image', $columns, true)) {
     $pdo->exec('ALTER TABLE courses ADD COLUMN cover_image TEXT');
 }
-echo "Migrations applied (users, courses, lessons, enrollments, lesson_completions, login_attempts).\n";
+echo "Migrations applied (users, courses, lessons, enrollments, lesson_completions, login_attempts, orders).\n";
 
 if (in_array('--seed', $args, true)) {
     require __DIR__ . '/seed.php';

@@ -9,7 +9,7 @@ declare(strict_types=1);
 function seed(PDO $pdo): void
 {
     $pdo->beginTransaction();
-    foreach (['login_attempts', 'lesson_completions', 'enrollments', 'lessons', 'courses', 'users'] as $table) {
+    foreach (['orders', 'login_attempts', 'lesson_completions', 'enrollments', 'lessons', 'courses', 'users'] as $table) {
         $pdo->exec("DELETE FROM {$table}");
     }
 
@@ -182,8 +182,29 @@ function seed(PDO $pdo): void
         }
     }
 
+    // Day 8 sample orders: paid orders matching some enrolments above,
+    // plus one failed and one pending attempt, so My Orders has history
+    // for the student, instructor and admin views. Mock provider only.
+    $insertOrder = $pdo->prepare(
+        'INSERT INTO orders (student_id, course_id, amount, currency, status, provider, provider_ref, paid_at)
+         VALUES (?, ?, ?, \'USD\', ?, \'mock\', ?, ?)'
+    );
+    $priceOf = fn (int $ci): float => (float) $courses[$ci][5];
+    $sampleOrders = [
+        // student index, course index, status
+        [0, 0, 'paid'], [0, 1, 'paid'], [1, 0, 'paid'], [3, 2, 'paid'],
+        [4, 6, 'failed'], [5, 9, 'pending'],
+    ];
+    foreach ($sampleOrders as $i => [$s, $c, $status]) {
+        $insertOrder->execute([
+            $students[$s], $courseIds[$c], $priceOf($c), $status,
+            $status === 'pending' ? null : 'mock_seed_' . ($i + 1),
+            $status === 'paid' ? date('Y-m-d H:i:s') : null,
+        ]);
+    }
+
     $pdo->commit();
     echo "Seeded 1 admin, 2 instructors, 6 students, " . count($courses) . " courses, "
         . array_sum(array_map(fn ($c) => count($c[7]), $courses))
-        . " lessons, " . count($enrollments) . " enrollments, {$completionCount} lesson completions.\n";
+        . " lessons, " . count($enrollments) . " enrollments, {$completionCount} lesson completions, " . count($sampleOrders) . " sample orders.\n";
 }
