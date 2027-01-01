@@ -312,10 +312,16 @@ Ownership check to try: log in as Daniel and send
 
 - `GET /api/enrollments.php` — my enrolled courses with instructor and
   progress (student; guests 401).
-- `POST /api/enrollments.php` `{"course_id": 2}` — enrol. Published
-  courses only (draft/unknown 404), students only, own course 403,
-  duplicate 409 `already_enrolled` (also blocked by the DB unique key).
-  Success 201.
+- `POST /api/enrollments.php` `{"course_id": 2}` — enrol in a **free**
+  course. Published courses only (draft/unknown 404), students only,
+  own course 403, duplicate 409 `already_enrolled` (also blocked by the
+  DB unique key). Paid courses return 402 `payment_required` — enrol
+  from the course page to open the sandbox checkout (Day 8). Success 201.
+- `POST /api/payment-webhook.php` — mock provider confirmation
+  `{order_id, status, amount, currency, provider_ref, signature}`.
+  Signature verified server-side (bad signature 400
+  `invalid_signature`); replaying a paid event is a safe no-op
+  (`already_paid`). See [PAYMENTS.md](PAYMENTS.md).
 - `DELETE /api/enrollments.php?course_id=2` — unenrol; progress rows for
   the course are deleted, re-enrolling starts at 0%.
 - `POST /api/lesson-progress.php` `{"lesson_id": 3, "completed": true}` —
