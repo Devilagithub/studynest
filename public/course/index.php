@@ -43,9 +43,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $user !== null) {
             $message = 'This course is not published yet.';
         } elseif ($courses->isEnrolled((int) $user['id'], $course['id'])) {
             $message = 'You are already enrolled in this course.';
+        } elseif ((float) $course['price'] > 0) {
+            // Paid course (Day 8): create the pending order first, then
+            // send the student to the mock sandbox checkout.
+            $order = $checkout->startCheckout($user, $course);
+            header('Location: /checkout/?order_id=' . $order['id']);
+            exit;
         } else {
             try {
-                $courses->enrol((int) $user['id'], $course['id']);
+                $checkout->enrolFree($user, $course);
                 $message = 'Enrolled. Happy learning!';
             } catch (\PDOException) {
                 $message = 'You are already enrolled in this course.';
@@ -65,6 +71,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $user !== null) {
     }
 }
 
+if ($message === null && ($_GET['payment'] ?? '') === 'success') {
+    $message = 'Payment confirmed (sandbox). You are enrolled - happy learning!';
+} elseif ($message === null && ($_GET['payment'] ?? '') === 'cancelled') {
+    $message = 'Checkout cancelled. Your order is still pending in My Orders if you want to resume.';
+}
 $enrolled = $user !== null && $courses->isEnrolled((int) $user['id'], $course['id']);
 $isOwner = $user !== null && (int) $course['instructor_id'] === (int) $user['id'];
 $completedIds = $enrolled ? $courses->completedLessonIds((int) $user['id'], $course['id']) : [];
@@ -118,7 +129,13 @@ echo View::header($user, $course['title']);
         <button type="submit" name="action" value="unenrol" class="danger">Unenrol</button>
       </form>
     <?php elseif ($user['role'] === 'student'): ?>
-      <p><strong>Not enrolled yet.</strong> Enrol to open every lesson and track progress.</p>
+      <?php if ((float) $course['price'] > 0): ?>
+        <p><strong>Not enrolled yet.</strong> This is a paid course
+           ($<?= number_format((float) $course['price'], 2) ?>). Enrolling creates
+           an order and opens the sandbox checkout - no real payment is taken.</p>
+      <?php else: ?>
+        <p><strong>Not enrolled yet.</strong> This course is free. Enrol to open every lesson and track progress.</p>
+      <?php endif; ?>
       <form method="post">
         <button type="submit" name="action" value="enrol" class="btn auth-btn">Enrol now</button>
       </form>
