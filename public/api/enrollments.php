@@ -4,7 +4,7 @@ declare(strict_types=1);
 /**
  * Enrolment endpoint (Day 4, see README).
  *   GET    /api/enrollments.php                 my enrolled courses + progress
- *   POST   /api/enrollments.php {course_id}     enrol (student, published only)
+ *   POST   /api/enrollments.php {course_id}     enrol free course (paid: 402, use checkout)
  *   DELETE /api/enrollments.php?course_id=...   unenrol (progress is deleted)
  */
 require dirname(__DIR__, 2) . '/src/bootstrap.php';
@@ -12,7 +12,7 @@ require dirname(__DIR__, 2) . '/src/bootstrap.php';
 use StudyNest\Api;
 use StudyNest\ApiException;
 
-Api::handle(function () use ($auth, $courses) {
+Api::handle(function () use ($auth, $courses, $checkout) {
     $method = $_SERVER['REQUEST_METHOD'];
     $user = Api::requireUser($auth); // guests: 401
 
@@ -41,8 +41,15 @@ Api::handle(function () use ($auth, $courses) {
         if ($courses->isEnrolled((int) $user['id'], $course['id'])) {
             throw new ApiException(409, 'already_enrolled', 'You are already enrolled in this course.');
         }
+        if ((float) $course['price'] > 0) {
+            // Paid courses enrol through checkout only (Day 8), so this
+            // endpoint cannot bypass the order/payment step.
+            throw new ApiException(402, 'payment_required',
+                'This is a paid course. Enrol from the course page to open checkout.',
+                ['course_id' => 'Checkout required for paid courses.']);
+        }
         try {
-            $courses->enrol((int) $user['id'], $course['id']);
+            $checkout->enrolFree($user, $course);
         } catch (\PDOException) {
             // UNIQUE(student_id, course_id) is the final duplicate guard.
             throw new ApiException(409, 'already_enrolled', 'You are already enrolled in this course.');
